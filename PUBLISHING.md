@@ -43,6 +43,9 @@ permanent, so the review happens before the first commit, not before the first p
 
 1. Write everything in the private vault first.
 2. Promote only what passes this list.
-3. Run `./scripts/scan.sh` before every commit. The hooks run it for you.
+3. Run `./scripts/scan.sh` before every commit. The hooks run it for you. Names that
+   must never appear but have no pattern shape go in `.scan-private-terms`, one PCRE
+   pattern per line. That file is git ignored on purpose: a tracked list of private
+   terms would publish them. See `scripts/private-terms.example`.
 4. Before flipping the repo public, read every file top to bottom once, in one sitting,
    as if you were a stranger looking for the account number.

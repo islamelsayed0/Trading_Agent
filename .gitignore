@@ -2,6 +2,8 @@
 private/
 scratch/
 *.local.md
+# The scanner's private term list (see scripts/private-terms.example).
+.scan-private-terms
 
 # Broker exports and statements
 statements/

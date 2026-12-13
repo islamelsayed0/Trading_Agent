@@ -11,7 +11,8 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCAN="$ROOT/scripts/scan.sh"
 ALLOWED=$(sed -n "s/^ALLOWED_EMAIL='\([^']*\)'.*/\1/p" "$SCAN")
-NAME=$(sed -nE "s/.*\(\?i\)([a-z]{4,})'.*scan-allow.*/\1/p" "$SCAN" | head -1)
+# A made up private term, planted through the untracked term file at run time.
+NAME="zq""xprivname"
 has () { grep -qF -- "$1" "$SCAN"; }
 
 TMP=$(mktemp -d)
@@ -82,9 +83,17 @@ if has 'PROFILE=public'; then
   expect 1 "public profile refuses a dollar amount" staged
   fresh private; stage notes.md "made for $NAME, balance "'$'"1,250.00"
   expect 0 "private profile allows name and dollars" staged
-elif [ -n "$NAME" ]; then
+elif has 'SCAN_PRIVATE_TERMS'; then
+  fresh; printf '# comment\n\n(?i)\\b%s\\b\n' "$NAME" > "$TMP/terms"
+  stage notes.md "made for ZQ""XPRIVNAME"
+  expect 1 "staged refuses a private term from the term file" env SCAN_PRIVATE_TERMS="$TMP/terms" ./scripts/scan.sh --staged
+  fresh; printf '(?i)%s\n' "$NAME" > .scan-private-terms; stage notes.md "made for $NAME"
+  expect 1 "staged reads .scan-private-terms at the repo root" staged
+  fresh; printf '(?i)%s\n' "$NAME" > .scan-private-terms
+  expect 0 "tree does not flag the term file itself" ./scripts/scan.sh --tree
   fresh; stage notes.md "made for $NAME"
-  expect 1 "staged refuses a private name" staged
+  expect 0 "no term file: the name passes, with a note" staged
+  grep -q 'no private terms loaded' "$TMP/out" || fail "missing term file note not printed"
 fi
 
 # 4. --files mode, where present.

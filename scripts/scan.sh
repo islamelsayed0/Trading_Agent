@@ -49,6 +49,25 @@ PATTERNS=(
   '\b[a-zA-Z0-9-]+\.ts\.net\b'
 )
 
+# Private terms. Some names must never appear but have no shape a pattern can describe,
+# so the only way to match them is to write them down. Writing them in this file would
+# publish them, so they live in an untracked file: one PCRE pattern per line, blank lines
+# and lines starting with # ignored. Default location is .scan-private-terms at the repo
+# root (git ignored); SCAN_PRIVATE_TERMS points elsewhere. See scripts/private-terms.example.
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+TERMS_FILE="${SCAN_PRIVATE_TERMS:-$REPO_ROOT/.scan-private-terms}"
+TERMS_COUNT=0
+if [ -f "$TERMS_FILE" ]; then
+  while IFS= read -r term || [ -n "$term" ]; do
+    case "$term" in ''|'#'*) continue ;; esac
+    PATTERNS+=("$term")
+    TERMS_COUNT=$((TERMS_COUNT + 1))
+  done < "$TERMS_FILE"
+fi
+if [ "$TERMS_COUNT" -eq 0 ]; then
+  echo "${YEL}NOTE${OFF} no private terms loaded ($TERMS_FILE missing or empty); names are not checked."
+fi
+
 BLOCKED_FILES='\.(png|jpe?g|gif|webp|heic|pdf|csv|ofx|qfx|pem|key|crt|p12|env|conf|cfg)$|(^|/)(settings\.json|\.mcp\.json)$'
 
 scan_text () {
@@ -68,6 +87,7 @@ scan_files () {
   local files="$1"
   for f in $files; do
     [ -f "$f" ] || continue
+    [ "$REPO_ROOT/$f" = "$TERMS_FILE" ] && continue  # the term list matches itself
     if printf '%s' "$f" | grep -Eq "$BLOCKED_FILES"; then
       if [ "${ALLOW_BLOCKED_FILES:-0}" = "1" ]; then
         echo "${YEL}OVERRIDE${OFF} file type normally refused: $f"

@@ -1,0 +1,12 @@
+# Private terms for scripts/scan.sh. Copy to the repo root and fill in:
+#
+#   cp scripts/private-terms.example .scan-private-terms
+#
+# .scan-private-terms is git ignored and must stay that way. It holds the literal names
+# that must never be published, which is why it cannot be a tracked file.
+#
+# One PCRE pattern per line, passed to grep -P. Blank lines and lines starting with #
+# are ignored. Examples (placeholders, not real values):
+#
+# (?i)\b<PRIVATE_NAME>\b
+# (?i)\b<OTHER_PROJECT>\b
